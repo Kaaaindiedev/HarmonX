@@ -28,6 +28,19 @@ jobs:
             || git -c "http.extraheader=$AUTH" fetch --depth=1 origin "$GITHUB_REF"
           git checkout --force FETCH_HEAD
 
+      # Lets you upload HarmonX.zip as-is: if there is no Gradle project in the repo root,
+      # unpack the first .zip found there and use the project inside it.
+      - name: Unpack project zip (if needed)
+        run: |
+          if [ ! -f settings.gradle.kts ]; then
+            ZIP=$(ls ./*.zip 2>/dev/null | head -1)
+            if [ -z "$ZIP" ]; then echo "No settings.gradle.kts and no .zip in the repo root"; exit 1; fi
+            unzip -q -o "$ZIP" -d "$RUNNER_TEMP/unz"
+            ROOT=$(dirname "$(find "$RUNNER_TEMP/unz" -name settings.gradle.kts | head -1)")
+            cp -a "$ROOT"/. .
+          fi
+          ls -la
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
